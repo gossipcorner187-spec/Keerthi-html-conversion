@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Graph Theory Analyzer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #f4f7fb;
+    }
+
+    header {
+      background: #1a73e8;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    nav {
+      background: #0d47a1;
+      padding: 10px;
+      text-align: center;
+    }
+
+    nav a {
+      color: white;
+      margin: 10px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    section {
+      padding: 30px;
+    }
+
+    .container {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      flex: 1;
+      min-width: 300px;
+    }
+
+    canvas {
+      background: white;
+      border-radius: 10px;
+    }
+
+    button {
+      padding: 10px;
+      margin: 5px;
+      border: none;
+      background: #1a73e8;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    input {
+      padding: 8px;
+      margin: 5px;
+    }
+
+    footer {
+      background: #1a73e8;
+      color: white;
+      text-align: center;
+      padding: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Social Network Graph Analyzer</h1>
+  <p>Using DFS, BFS & Activity Detection</p>
+</header>
+
+<nav>
+  <a href="#home">Home</a>
+  <a href="#about">About</a>
+  <a href="#demo">Live Demo</a>
+</nav>
+
+<section id="home">
+  <h2>Welcome</h2>
+  <p>
+    This project demonstrates how graph theory can be used to analyze social networks.
+    It uses DFS and BFS algorithms to explore connections and detect suspicious accounts.
+  </p>
+</section>
+
+<section id="about">
+  <h2>About the Project</h2>
+  <ul>
+    <li>Nodes represent users</li>
+    <li>Edges represent followers</li>
+    <li>BFS finds nearest connections</li>
+    <li>DFS explores deeper connections</li>
+    <li>Fake accounts detected using activity score</li>
+  </ul>
+
+  <p><b>Note:</b> This is a simulated educational model.</p>
+</section>
+
+<section id="demo">
+  <h2>Live Demo</h2>
+
+  <input id="nodeName" placeholder="User name">
+  <button onclick="addNode()">Add User</button>
+
+  <br>
+
+  <button onclick="runBFS()">BFS</button>
+  <button onclick="runDFS()">DFS</button>
+  <button onclick="detectFake()">Detect Fake</button>
+
+  <div class="container">
+
+    <div class="card">
+      <canvas id="graphCanvas" width="500" height="350"></canvas>
+      <p id="info">System ready</p>
+    </div>
+
+    <div class="card">
+      <h3>Activity Chart</h3>
+      <canvas id="chart"></canvas>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <p>©️ 2026 STEM Project | Your Name</p>
+</footer>
+
+<script>
+const ctx = document.getElementById("graphCanvas").getContext("2d");
+
+let nodes = {
+  A:{x:250,y:50,activity:80},
+  B:{x:100,y:150,activity:60},
+  C:{x:400,y:150,activity:20},
+  D:{x:80,y:300,activity:10},
+  E:{x:250,y:300,activity:70},
+  F:{x:420,y:300,activity:15}
+};
+
+let graph = {
+  A:["B","C"],
+  B:["D","E"],
+  C:["F"],
+  D:[],
+  E:[],
+  F:[]
+};
+
+function drawGraph(highlight=[], fake=[]) {
+  ctx.clearRect(0,0,500,350);
+
+  for (let n in graph) {
+    graph[n].forEach(nb=>{
+      ctx.beginPath();
+      ctx.moveTo(nodes[n].x,nodes[n].y);
+      ctx.lineTo(nodes[nb].x,nodes[nb].y);
+      ctx.stroke();
+    });
+  }
+
+  for (let n in nodes) {
+    ctx.beginPath();
+    ctx.arc(nodes[n].x,nodes[n].y,18,0,2*Math.PI);
+
+    if(fake.includes(n)) ctx.fillStyle="red";
+    else if(highlight.includes(n)) ctx.fillStyle="orange";
+    else ctx.fillStyle="#1a73e8";
+
+    ctx.fill();
+    ctx.fillStyle="white";
+    ctx.fillText(n,nodes[n].x-5,nodes[n].y+5);
+  }
+}
+
+function runBFS(){
+  let visited=[];
+  let queue=["A"];
+
+  function step(){
+    if(queue.length===0) return;
+
+    let node=queue.shift();
+    if(!visited.includes(node)){
+      visited.push(node);
+      graph[node].forEach(n=>queue.push(n));
+
+      drawGraph(visited);
+      document.getElementById("info").innerText="BFS: "+visited.join(" → ");
+      setTimeout(step,600);
+    }
+  }
+  step();
+}
+
+function runDFS(){
+  let visited=[];
+
+  function dfs(n){
+    if(visited.includes(n)) return;
+
+    visited.push(n);
+    drawGraph(visited);
+    document.getElementById("info").innerText="DFS: "+visited.join(" → ");
+
+    setTimeout(()=>{
+      graph[n].forEach(nb=>dfs(nb));
+    },600);
+  }
+
+  dfs("A");
+}
+
+function detectFake(){
+  let fake=[];
+
+  for(let n in nodes){
+    let connections=graph[n].length;
+    let activity=nodes[n].activity;
+
+    if(activity < 30 && connections > 0){
+      fake.push(n);
+    }
+  }
+
+  drawGraph([],fake);
+  document.getElementById("info").innerText="Fake: "+fake.join(", ");
+
+  updateChart();
+}
+
+function addNode(){
+  let name=document.getElementById("nodeName").value;
+  if(!name) return;
+
+  nodes[name]={x:Math.random()*400+50,y:Math.random()*300+50,activity:Math.random()*100};
+  graph[name]=[];
+
+  drawGraph();
+  updateChart();
+}
+
+let chart;
+
+function updateChart(){
+  let labels = Object.keys(nodes);
+  let data = labels.map(n=>nodes[n].activity);
+
+  if(chart) chart.destroy();
+
+  chart = new Chart(document.getElementById("chart"), {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Activity Score',
+        data: data
+      }]
+    }
+  });
+}
+
+drawGraph();
+updateChart();
+</script>
+
+</body>
+</html>
